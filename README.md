@@ -2,7 +2,7 @@
 
 PresentView is a lightweight SwiftUI utility that helps manage view presentation in a unified, stack-based way.
 
-It allows you to present and dismiss multiple screens using a single source of truth. One `[Presented]` array is the coordinator for a flow. `PresentView` draws that array. Current release: `1.2.1`.
+It allows you to present and dismiss multiple screens using a single source of truth. One `[Presented]` array is the coordinator for a flow. `PresentView` draws that array. Current release: `1.2.2`.
 
 `from: "1.0.0"` stays on 1.x. `1.2.0` adds `dialog` and keeps `sheet`, `fullScreenCover`, `popover`, `overlay`, and `context`.
 
@@ -179,10 +179,11 @@ This feature provides a SwiftUI modifier that allows `fullScreenCover` to displa
 | 1.1.5 | Patch |
 | 1.2.0 | `dialog` on the same stack. macOS deployment is 13. `sheet`, `fullScreenCover`, `popover`, `overlay`, and `context` stay |
 | 1.2.1 | Unit tests, Example UI tests, and a Home button for every style including popover |
+| 1.2.2 | Sheet height follows measured content. Public `Presented.sheet` APIs stay the same |
 
 ## Tests
 
-Unit tests live in `Tests/PresentViewTests` and run with `swift test`. They cover every style on one array, `pop`, the safe subscript, dialog dismiss flags, and `dismissPresented`.
+Unit tests live in `Tests/PresentViewTests` and run with `swift test`. They cover every style on one array, `pop`, the safe subscript, dialog dismiss flags, `dismissPresented`, and sheet sizing.
 
 UI tests live in `Example/ExampleUITests`. Run the `Example` scheme on an iOS Simulator. They open a sheet, a dialog, an overlay, and a full screen cover, then dismiss each one.
 
