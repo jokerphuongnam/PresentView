@@ -91,4 +91,12 @@ final class SheetSizingTests: XCTestCase {
             .pending
         )
     }
+
+    func testSmallIntrinsicHeightAfterPendingResolvesToFit() {
+        let initial = SheetSizing.plan(containsScroll: false, measuredHeight: 0, availableHeight: 800)
+        XCTAssertEqual(initial, .pending)
+
+        let resolved = SheetSizing.plan(containsScroll: false, measuredHeight: 160, availableHeight: 800)
+        XCTAssertEqual(resolved, .fit(160))
+    }
 }

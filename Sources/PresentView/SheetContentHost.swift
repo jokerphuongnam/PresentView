@@ -41,11 +41,11 @@ struct SheetContentHost<Content: View>: View {
             .background(sheetOwnedScrollMark)
             .frame(maxWidth: .infinity)
             .frame(height: height)
-        case .fit:
+        case .fit, .pending:
             content()
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-        case .halfToLarge, .pending:
+        case .halfToLarge:
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -113,7 +113,7 @@ private struct SheetDetentModifier: ViewModifier {
         if #available(iOS 16.0, *) {
             content
                 .presentationDetents(detents)
-                .presentationDragIndicator(plan == .halfToLarge ? .visible : .hidden)
+                .presentationDragIndicator(showsDragIndicator ? .visible : .hidden)
         } else {
             content.background(LegacySheetDetentBridge(plan: plan))
         }
@@ -127,12 +127,19 @@ private struct SheetDetentModifier: ViewModifier {
         switch plan {
         case .fit(let height):
             [.height(max(height, 1))]
-        case .screenScroll:
-            [.large]
-        case .halfToLarge:
+        case .screenScroll, .halfToLarge:
             [.fraction(SheetSizing.halfFraction), .large]
         case .pending:
             [.large]
+        }
+    }
+
+    private var showsDragIndicator: Bool {
+        switch plan {
+        case .halfToLarge, .screenScroll:
+            true
+        case .fit, .pending:
+            false
         }
     }
 }
@@ -157,10 +164,10 @@ private struct LegacySheetDetentBridge: UIViewControllerRepresentable {
                 ?? controller.presentingViewController?.presentedViewController?.sheetPresentationController
             else { return }
             switch plan {
-            case .halfToLarge:
+            case .halfToLarge, .screenScroll:
                 sheet.detents = [.medium(), .large()]
                 sheet.prefersGrabberVisible = true
-            case .fit, .screenScroll:
+            case .fit:
                 sheet.detents = [.large()]
                 sheet.prefersGrabberVisible = false
             case .pending:
