@@ -111,9 +111,7 @@ private struct SheetDetentModifier: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
         if #available(iOS 16.0, *) {
-            content
-                .presentationDetents(detents)
-                .presentationDragIndicator(showsDragIndicator ? .visible : .hidden)
+            content.modifier(ModernSheetDetentModifier(plan: plan))
         } else {
             content.background(LegacySheetDetentBridge(plan: plan))
         }
@@ -121,8 +119,26 @@ private struct SheetDetentModifier: ViewModifier {
         content
         #endif
     }
+}
 
-    @available(iOS 16.0, *)
+#if os(iOS)
+@available(iOS 16.0, *)
+private struct ModernSheetDetentModifier: ViewModifier {
+    let plan: SheetDetentPlan
+    @State private var selectedDetent: PresentationDetent = .large
+
+    func body(content: Content) -> some View {
+        content
+            .presentationDetents(detents, selection: $selectedDetent)
+            .presentationDragIndicator(showsDragIndicator ? .visible : .hidden)
+            .onAppear {
+                selectedDetent = targetDetent(for: plan)
+            }
+            .onChange(of: plan) { newPlan in
+                selectedDetent = targetDetent(for: newPlan)
+            }
+    }
+
     private var detents: Set<PresentationDetent> {
         switch plan {
         case .fit(let height):
@@ -131,6 +147,17 @@ private struct SheetDetentModifier: ViewModifier {
             [.fraction(SheetSizing.halfFraction), .large]
         case .pending:
             [.large]
+        }
+    }
+
+    private func targetDetent(for plan: SheetDetentPlan) -> PresentationDetent {
+        switch plan {
+        case .fit(let height):
+            .height(max(height, 1))
+        case .screenScroll, .halfToLarge:
+            .fraction(SheetSizing.halfFraction)
+        case .pending:
+            .large
         }
     }
 
@@ -143,6 +170,7 @@ private struct SheetDetentModifier: ViewModifier {
         }
     }
 }
+#endif
 
 #if os(iOS)
 /// iOS 15 has `UISheetPresentationController` but not SwiftUI `presentationDetents`.
