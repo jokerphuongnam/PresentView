@@ -26,7 +26,6 @@ struct SheetContentHost<Content: View>: View {
     var body: some View {
         arranged(plan)
             .background(scrollProbe)
-            .background(heightReader)
             .modifier(SheetDetentModifier(plan: plan))
     }
 
@@ -45,6 +44,8 @@ struct SheetContentHost<Content: View>: View {
             content()
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
+                .background(heightReader)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case .halfToLarge:
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -232,8 +233,11 @@ private struct SheetScrollProbe: UIViewRepresentable {
     private static func snapshot(_ view: UIView, excluding excluded: UIView?) -> SheetScrollNode {
         let children = view.subviews.map { snapshot($0, excluding: excluded) }
         let counted = view !== excluded
+        let isExpandableContainer = view is UIScrollView
+            || view is UINavigationBar
+            || view.next is UINavigationController
         return SheetScrollNode(
-            isScroll: counted && view is UIScrollView,
+            isScroll: counted && isExpandableContainer,
             isOwnedMark: view is SheetOwnedScrollMarkView,
             children: children
         )
