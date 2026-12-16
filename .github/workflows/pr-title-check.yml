@@ -3,6 +3,7 @@ name: PR Title Check
 on:
   pull_request:
     branches: [main]
+    types: [opened, edited, synchronize, reopened]
 
 jobs:
   check:
@@ -10,9 +11,9 @@ jobs:
     steps:
       - run: |
           TITLE="${{ github.event.pull_request.title }}"
-          if [[ "$TITLE" =~ ^release:\ (major|minor|patch)$ ]]; then
+          if [[ "$TITLE" =~ ^release:\ (major|minor|patch)(\ .*)?$ ]]; then
             exit 0
           else
-            echo "PR title must be: release: major | minor | patch"
+            echo "PR title must start with: release: major | minor | patch"
             exit 1
           fi

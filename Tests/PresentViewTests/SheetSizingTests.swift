@@ -14,7 +14,7 @@ final class SheetSizingTests: XCTestCase {
 
     func testOversizedPlainContentUsesTheSharedScreenScrollHeight() {
         let plan = SheetSizing.plan(containsScroll: false, measuredHeight: 1400, availableHeight: 800)
-        XCTAssertEqual(plan, .screenScroll(800))
+        XCTAssertEqual(plan, .fit(800))
     }
 
     func testNestedScrollUsesHalfToLargeInsteadOfTheContentHeight() {
@@ -35,7 +35,7 @@ final class SheetSizingTests: XCTestCase {
             measuredHeight: 1400,
             availableHeight: 800
         )
-        XCTAssertEqual(plan, .screenScroll(800))
+        XCTAssertEqual(plan, .fit(800))
     }
 
     func testAppScrollInsideTheHostSelectsHalfToLarge() {
@@ -77,7 +77,7 @@ final class SheetSizingTests: XCTestCase {
                 measuredHeight: 1400,
                 availableHeight: 800
             ),
-            .screenScroll(800)
+            .fit(800)
         )
     }
 

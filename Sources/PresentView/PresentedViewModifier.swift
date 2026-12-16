@@ -37,7 +37,7 @@ public enum PresentedType {
         content.blur(radius: presented?.blurRadius ?? 0)
             .sheet(isPresented: isPresented(.sheet), onDismiss: presented?.onDismiss) {
                 if let item {
-                    SheetContentHost {
+                    PresentedSheetBody(sizing: presented?.sheetSizing ?? .default) {
                         presentedContent(item)
                     }
                 }

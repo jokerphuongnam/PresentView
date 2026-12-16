@@ -9,6 +9,7 @@ extension Array {
     @available(macOS 10.15, *)
     public mutating func sheet<Item>(
         item: Item,
+        sizing: PresentedSheetSizing = .default,
         animation: Animation? = .default,
         onDismiss: (() -> Void)? = nil
     ) where Self.Element == Presented<Item> {
@@ -16,6 +17,7 @@ extension Array {
             append(
                 .sheet(
                     item: item,
+                    sizing: sizing,
                     onDismiss: onDismiss
                 )
             )

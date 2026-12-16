@@ -6,8 +6,63 @@ import UIKit
 import AppKit
 #endif
 
-/// Sheet body used only by `Presented.sheet`. Infers fit vs 50%-to-large from the
-/// content tree. Screens do not pass a detent or a height.
+/// Routes a `Presented.sheet` according to its `PresentedSheetSizing` mode.
+struct PresentedSheetBody<Content: View>: View {
+    let sizing: PresentedSheetSizing
+    @ViewBuilder var content: () -> Content
+
+    @ViewBuilder
+    var body: some View {
+        switch sizing {
+        case .default:
+            content()
+        case .detents(let customDetents):
+            CustomDetentsSheetHost(detents: customDetents, content: content)
+        case .wrapContent:
+            SheetContentHost(content: content)
+        }
+    }
+}
+
+private struct CustomDetentsSheetHost<Content: View>: View {
+    let detents: [PresentedSheetDetent]
+    @ViewBuilder var content: () -> Content
+
+    @ViewBuilder
+    var body: some View {
+        #if os(iOS)
+        if #available(iOS 16.0, *), !detents.isEmpty {
+            content()
+                .presentationDetents(Set(detents.map { $0.presentationDetent }))
+        } else {
+            content()
+        }
+        #else
+        content()
+        #endif
+    }
+}
+
+#if os(iOS)
+@available(iOS 16.0, *)
+private extension PresentedSheetDetent {
+    var presentationDetent: PresentationDetent {
+        switch self {
+        case .medium:
+            .medium
+        case .large:
+            .large
+        case .fraction(let value):
+            .fraction(value)
+        case .height(let value):
+            .height(max(value, 1))
+        }
+    }
+}
+#endif
+
+/// Sheet body used only by `Presented.sheet` in `.wrapContent` mode.
+/// Fits intrinsic content height; if content contains a ScrollView, uses 50% and large detents.
 struct SheetContentHost<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
@@ -32,14 +87,6 @@ struct SheetContentHost<Content: View>: View {
     @ViewBuilder
     private func arranged(_ plan: SheetDetentPlan) -> some View {
         switch plan {
-        case .screenScroll(let height):
-            ScrollView {
-                content()
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .background(sheetOwnedScrollMark)
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
         case .fit, .pending:
             content()
                 .fixedSize(horizontal: false, vertical: true)
@@ -126,7 +173,7 @@ private struct SheetDetentModifier: ViewModifier {
 @available(iOS 16.0, *)
 private struct ModernSheetDetentModifier: ViewModifier {
     let plan: SheetDetentPlan
-    @State private var selectedDetent: PresentationDetent = .large
+    @State private var selectedDetent: PresentationDetent = .medium
 
     func body(content: Content) -> some View {
         content
@@ -144,10 +191,10 @@ private struct ModernSheetDetentModifier: ViewModifier {
         switch plan {
         case .fit(let height):
             [.height(max(height, 1))]
-        case .screenScroll, .halfToLarge:
+        case .halfToLarge:
             [.fraction(SheetSizing.halfFraction), .large]
         case .pending:
-            [.large]
+            [.medium]
         }
     }
 
@@ -155,16 +202,16 @@ private struct ModernSheetDetentModifier: ViewModifier {
         switch plan {
         case .fit(let height):
             .height(max(height, 1))
-        case .screenScroll, .halfToLarge:
+        case .halfToLarge:
             .fraction(SheetSizing.halfFraction)
         case .pending:
-            .large
+            .medium
         }
     }
 
     private var showsDragIndicator: Bool {
         switch plan {
-        case .halfToLarge, .screenScroll:
+        case .halfToLarge:
             true
         case .fit, .pending:
             false
@@ -193,7 +240,7 @@ private struct LegacySheetDetentBridge: UIViewControllerRepresentable {
                 ?? controller.presentingViewController?.presentedViewController?.sheetPresentationController
             else { return }
             switch plan {
-            case .halfToLarge, .screenScroll:
+            case .halfToLarge:
                 sheet.detents = [.medium(), .large()]
                 sheet.prefersGrabberVisible = true
             case .fit:

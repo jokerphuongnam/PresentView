@@ -1,15 +1,12 @@
 import CoreGraphics
 
-/// How PresentView sizes a `Presented.sheet` after looking at the content.
-/// Callers keep using `sheet(item:)`. This value stays inside the library.
+/// How PresentView sizes a `Presented.sheet` in `.wrapContent` mode after looking at the content.
+/// Callers opt in via `sheet(item:sizing: .wrapContent)`. This value stays inside the library.
 enum SheetDetentPlan: Equatable {
-    /// Height is not known yet. Leave the system sheet alone for this frame.
+    /// Height is not known yet. Use medium detent until measured so it never flashes full-screen.
     case pending
-    /// Content has no nested scroll view and fits in the available height.
+    /// Content has no nested scroll view and fits its measured height (capped to available height).
     case fit(CGFloat)
-    /// Content has no nested scroll view and is taller than the screen.
-    /// PresentView scrolls it with one shared height instead of a per-screen constant.
-    case screenScroll(CGFloat)
     /// Content already contains a scroll view. Detents are 50% and large.
     case halfToLarge
 }
@@ -28,10 +25,7 @@ enum SheetSizing {
         guard measuredHeight > 1, availableHeight > 1 else {
             return .pending
         }
-        if measuredHeight <= availableHeight {
-            return .fit(measuredHeight)
-        }
-        return .screenScroll(availableHeight)
+        return .fit(min(measuredHeight, availableHeight))
     }
 }
 

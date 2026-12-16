@@ -1,9 +1,28 @@
 import SwiftUI
 
 @available(macOS 10.15, *)
+public enum PresentedSheetDetent: Hashable {
+    case medium
+    case large
+    case fraction(CGFloat)
+    case height(CGFloat)
+}
+
+@available(macOS 10.15, *)
+public enum PresentedSheetSizing: Equatable {
+    /// Native SwiftUI sheet with no detents or sizing wrapper.
+    case `default`
+    /// Caller-provided detents applied directly on iOS 16+.
+    case detents([PresentedSheetDetent])
+    /// Measures intrinsic content height to fit; if content contains a ScrollView, uses 50% and large detents.
+    case wrapContent
+}
+
+@available(macOS 10.15, *)
 public enum Presented<Item> {
     case sheet(
         item: Item,
+        sizing: PresentedSheetSizing = .default,
         onDismiss: (() -> Void)? = nil
     )
     case fullScreenCover(
@@ -42,7 +61,7 @@ public enum Presented<Item> {
 extension Presented {
     public var item: Item {
         switch self {
-        case .sheet(let item, _):
+        case .sheet(let item, _, _):
             item
         case .fullScreenCover(let item, _):
             item
@@ -59,7 +78,7 @@ extension Presented {
     
     public var onDismiss: (() -> Void)? {
         switch self {
-        case .sheet(_, let onDismiss):
+        case .sheet(_, _, let onDismiss):
             onDismiss
         case .fullScreenCover(_, let onDismiss):
             onDismiss
@@ -74,6 +93,15 @@ extension Presented {
         }
     }
     
+    public var sheetSizing: PresentedSheetSizing {
+        switch self {
+        case .sheet(_, let sizing, _):
+            sizing
+        default:
+            .default
+        }
+    }
+
     public var attachmentAnchor: PopoverAttachmentAnchor {
         switch self {
         case .popover(_, let anchor, _, _): anchor
