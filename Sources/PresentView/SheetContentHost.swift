@@ -256,7 +256,7 @@ private struct LegacySheetDetentBridge: UIViewControllerRepresentable {
 
 /// Finds a scroll view the screen itself placed inside the sheet.
 /// The sheet controller's own scroll view lives outside the hosting view, so it is ignored.
-private struct SheetScrollProbe: UIViewRepresentable {
+struct SheetScrollProbe: UIViewRepresentable {
     var onResolve: (Bool) -> Void
 
     func makeUIView(context: Context) -> UIView {
@@ -278,7 +278,10 @@ private struct SheetScrollProbe: UIViewRepresentable {
     }
 
     private static func snapshot(_ view: UIView, excluding excluded: UIView?) -> SheetScrollNode {
-        let children = view.subviews.map { snapshot($0, excluding: excluded) }
+        // A focused UITextField hosts a UIFieldEditor, which is a UIScrollView. It is not sheet content.
+        let children = view is UITextField
+            ? []
+            : view.subviews.map { snapshot($0, excluding: excluded) }
         let counted = view !== excluded
         let isExpandableContainer = view is UIScrollView
             || view is UINavigationBar
